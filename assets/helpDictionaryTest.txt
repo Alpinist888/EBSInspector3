@@ -1,0 +1,8 @@
+
+SECTION     DIRECTIVE               ATTRIBUTES
+Form
+            drawTextBox             label($=), labelWidth(n=0), name(r), width(n=2), default(f=), 
+            drawCheckBox            at(n), name(r), default
+Report
+            startNewPage            within(n=0), minimumPageContent(n), bottomMargin(n=0)
+            drawText                data($rf), prefix(=)

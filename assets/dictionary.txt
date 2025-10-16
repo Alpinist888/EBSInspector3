@@ -1,0 +1,331 @@
+// ===== Dictionary.txt ===========================================================================================
+//
+// Directive names can be in any case.
+// Attribute names must be in lower case.
+
+// Attribute validation codes:  n: Numeric, l: Logical (Yes, No, true, false, On, Off)
+//                      Other:  r: Required, *: Default attributes,  =: Default value - must be last code for the attribute
+// Attributes that require translation have a $ at the start of the validation codes.
+// Directives that allow block format have "(b)" if required, and "(ob)" if optional.
+//
+// Note - Additional validations are done based on attribute name (i.e. not defined by dictionary):   xxxcolor, fontName, style
+
+#define fontNames = Helvetica, Courier, Times, Arial, Karla, Montserrat, NotoSans, VeronaSerial
+#define colors = Clear, Black, White, Gray, LightGray, Red, Green, LightGreen, Blue, Yellow, Brown, Purple, Orange
+
+SECTION     DIRECTIVE               ATTRIBUTES
+
+Config
+            settings                showUI
+            trace                   templatelines(n)
+            runCompileTests         testfile(r*)
+            runPreProcedureTests    testfile(r*)
+            runDatabaseTests        testfile(r*)
+            testCompile             #(r), directives(r), expectError(=None), expectSuccess(=None)
+
+Database
+            // collection            name(r), key(r), parent(=), sequence(r), keyprefix(r)   // Required checks don't work on block directives (defect)
+            collection(ob)          name, key, parent(=), sequence(=), keyprefix, selected(=), from(=), database(=), groups(=), logFile(l=No), onlineOnly(l=No)
+            // filter                  field, equalTo(=), notequalto(=), isempty(l=No), isnotempty(l=No), filter, filterWithMultiple
+            filter                  field, equalTo(=)
+
+AppMenu
+            bannerLogo              name(r)
+            menuItem                text($r), icon(=), template(=), required(=), userGroups(=), PCOnly(l=No)
+
+SplitView
+            drawList                template(r), title($r), sortField(=), allowEdit(l=Yes), allowAdd(l=Yes), allowDelete(l=Yes), allowDeleteIfEmpty(=), addWithImages(l=No), allowRowMove(l=No), selectedRowColor(=Yellow), viewOnly(l=No)
+            drawForm                title($r), template(r), scroll(l=Yes), viewOnly(l=No), allowEdit(l), width(n=8)
+
+List
+            // List directives are mostly the same as the Form directives.
+            // Default labelStyle is different.
+            // Form directives not allowed: defineControlStyle, drawMarkupButtons, clearControls, onChange, beforeSave and afterSave
+            //defineLabelStyle        name(=defaultlistcelllabelstyle), fontname(=Arial), fontsize(n=12), fontcolor(=Black), backgroundcolor(=White), align(=Left), width(n=0), underline(l=No), bold(l=No)
+            defaultFilter           condition(=), filter(r)
+            cell(b)                 width(n=4), rowHeight(n=.5)
+            grid(b)                 rowHeight(n=.5), showAllRows(l=No), showAllRowsWithParentFields(l=No), filter(=), notEmpty(=)
+            column                  heading(r), width(nr), data(r), sort(l=No), filter(l=No), requiredWidth(n=0), wrap(l=No), resize(l=No), optional(l=No), url(=), filterSelectOptions(=), editable(l=No), for(=), blankForNo(l=No)
+            groupRows               rowHeight(n=.5), type(=Parent)
+            drawLabel               at(n), label($=), data(=), prefix(=), suffix(=), fontName(r), fontsize(nr), fontcolor(r), backgroundcolor(r), align(r), rightAlign(l=No), width(nr), underline(lr), bold(lr), style(=defaultlistcelllabelstyle), url(=)
+            drawImage               at(n), name, data, labelWidth(n=0), label(=), width(n=2), height(n=2), default(=), align, opacity(n=1)
+            drawCheckBox            at(n), name(r), default, updateDatabase(l=No), hidden(l=no), disabled(l=No)
+            drawMemoControl         at(n), label($=), labelWidth(n=0), name(r), width(n=2), height(n=1), default(=) , disabled(l), hidden(l=no), fontSize(n=16), html(l=No)
+            drawMemo                at(n), data(r), width(n=2), height(n=.5), fontSize(n=6)
+            drawButton(ob)          at(n), name, text($), width(n=2), height(n=.5), runCode(=), disabled(l=No), hidden(l=No), databaseScript, memo(=)
+            define                  name(r), append(l=No), value($), data, prefix(=), suffix(=)
+            drawLineDown            distance(rn*), at(n), linewidth(rn), linecolor(r), opacity(nr), style(=defaultlinestyle)
+            progressMessage         at(n), name(r), data($=), fontName, fontsize(n), fontcolor, backgroundcolor, align, width(n), underline(l), bold(l), style(=defaultlabelstyle), includeInSettingsForm(l=No)
+            progressBar             at(n), name(r), width(n=4), height(n=4), color
+            progressMemo            at(n), name(r), width(n=2), height(n=.5), fontSize(n=6), default(=)
+            disableList             condition(r)
+
+Shared
+// ===Shared
+// -PAGELAYOUT-
+// <setPageSize
+//
+
+            runDatabaseScript(b)    memo(=)
+            script(b)               name(*)
+// - EBOfflineScripts directives
+            dbMode                  online(l=No), offline(l=No), demo(l=No)
+            dbCompileHelp 
+            dbListOfflineFiles      prefix(r)
+            dbDeleteOfflineFiles    prefix(r) 
+            dbTest                  message(*)
+            dbStats
+            dbFix
+            dbLog                   close(l=No)
+            dbDeviceFolder                 
+            // dbDownload           filter(=), source(=), collection(=)
+            dbOfflineInitialize
+            dbDownload              filter(=)
+            dbUpload                filter(=), deleteUnassigned(l=No)
+            dbSync                  filter(=), deleteUnassigned(l=No)
+            dbDownloadTemplates
+            dbDeleteUnassigned      assignedField(=)
+            dbOfflineClear
+            //dbSync                  uploadAll(l=No), uploadOnly(l=No)           
+            dbNotify                type(r)           
+            dbBackup                resume
+            dbRestore               
+            dbList                  collection, sqf(l=No), addedPhotosList(l=No)
+            dbMessage               message(r)
+            dbExit
+            dbDefine                name(r), data(r)
+            dbAppReload
+            
+// EBDatabaseScripts directives
+            dbCreate                name(r), key(r), parent(=), sequence(=), database(=), groups(=)
+            dbOpen  
+            dbUse                   collection(r)
+            dbNext
+            dbAdd                   row(r)
+            dbUpdate                row(r)
+            dbDelete                row(r)
+            dbLoad                  collection(r), filter, filterWithMultiple, max(n), parent(l), tables(l), convertMarkup
+            dbCreateAccount         AccountID(r), AccountName(r), TemplateName(r), UserGroupList(r)
+            dbCreateUserGroup       AccountID(r), UserGroupName(r)
+            dbCreateUser            AccountID(r), UserName(r), Password(r), FullName(r), UserGroup(r)
+            dbCreateTemplate        AccountID(r), TemplateID(r), source(r)
+            dbCreateSetting         SettingID(r), SettingName(r)
+            dbImportCSV             account(r), collection(r), keyName(r), source(r), max(n)
+            dbCopy                  collection(r), key(r), from(r), to(r), template, photos(l)
+            dbExportToEBS3          checkProject(l=No), checkInspection(l=No)
+            dbCheckForCorruptData   account(r), collection(r), keyName(r)
+
+
+// -ImportParseProcedure
+            pSet                    parseID(r), database(r)
+            pLoadFilter             field(r), equalto(r)
+            pLoadMax                max(n*)
+            pClearFilters
+            pLoad                   trace(l=No), projectsOnly(l=No), inspectionsOnly(l=No), createAreas(l=No)
+            pUploadImages           field(r)
+            pSetURLs                field(r)
+            pConvertPhotoGroups     groups(r)
+            pConvertMarkup          field(r)
+            pConvertPhotoLocns
+            pCreateFirestore        noProjects(l=No), createAreas(l=No)
+            pUpdateFirestore        noProjects(l=No), createAreas(l=No)
+            pUploadAcctImages
+            pExit
+
+            // Testing support:
+            pList                   projects(=), photos(=), storage(l=No), urlList(l=No), markup(=), firestore(=), sqfLite(=)
+            pMessage                message(*)
+            pExpect                 projects(r)
+            pDeleteStorageFiles     noWait(l=No)
+            pCheckURLList
+            pUpdateURLList  
+
+//
+            setPageSize             width(rn), height(rn)
+            setMargins              left(n), right(n), top(n), bottom(n)
+            setIndent               left(rn), right(rn)
+
+// -Cursor-
+            moveTop
+            moveBottom
+            moveLeft                distance(n*)
+            moveRight               distance(rn*)
+            moveUp                  distance(rn*)
+            moveDown                distance(rn*)
+            moveAbsolute            across(rn), down(rn)
+            saveCursor              name(=DefaultCursorName)
+            saveMaxCursor           name(=DefaultCursorName)
+            restoreCursor           name(=DefaultCursorName)
+            
+// -Drawing-
+            defineLineStyle         name(r=defaultlinestyle), linewidth(n=1), linecolor(=Black), opacity(n=1)
+            defineFillStyle         name(r=defaultfillstyle), linewidth(n=1), linecolor(=Black), fillcolor(=Yellow), opacity(n=.5)
+
+            drawLineRight           distance(rn*), at(n), linewidth(rn), linecolor(r), opacity(nr), style(=defaultlinestyle)
+            drawLineLeft            distance(rn*), at(n), linewidth(rn), linecolor(r), opacity(nr), style(=defaultlinestyle)
+            drawLineUp              distance(rn*), at(n), linewidth(rn), linecolor(r), opacity(nr), style(=defaultlinestyle)
+            drawLineDown            distance(rn*), at(n), linewidth(rn), linecolor(r), opacity(nr), style(=defaultlinestyle)
+            drawLineAcross          at(n), linewidth(rn), linecolor(r), opacity(nr), style(=defaultlinestyle)
+            drawLine                at(n), from(r), to(r), linewidth(rn), linecolor(r), opacity(nr), style(=defaultlinestyle)
+
+            //arrowlength(n=35), arrowindent(n=10), arrowwidth(n=10),
+            defineArrowStyle        name(r=defaultarrowstyle), linewidth(n=2), linecolor(=Black), fillcolor(=Black), opacity(n=1), arrowlength(n=10), arrowindent(n=3), arrowwidth(n=4)
+            drawArrow               at(n), from(r), to(r), linewidth(rn),linecolor(r), fillcolor(r), opacity(nr), arrowlength(rn), arrowindent(rn), arrowwidth(rn), style(=defaultarrowstyle), fixedSize(l=No)
+            drawBox                 at(n), height(rn), width(rn), linewidth(n), linecolor, fillcolor, opacity(n), style(=defaultfillstyle), fixedSize(l=No)
+            drawRect                at(n), from(r), to(r), linewidth(rn), linecolor(r), fillcolor(r), opacity(nr), style(=defaultfillstyle), fixedSize(l=No), text(=)
+            drawCircle              at(n), center(r), radius(rn), linewidth(rn), linecolor(r), fillcolor(r), opacity(nr), style(=defaultfillstyle), fixedSize(l=No)
+            drawPolygon             at(n), points(r), linewidth(rn), linecolor(r), fillcolor(r), opacity(nr), style(=defaultfillstyle), fixedSize(l=No)
+            
+            definePhotoLocnStyle    name(=cnstyle),                             radius(n=10), linewidth(n=2), linecolor(=Black), fillcolor(=Yellow), opacity(n=1), fontSize(n=12), fontColor(=Black), directionIndicators(l=Yes)
+            drawPhotoLocn           at(n), text(=), location(r), direction(n=0), radius(n),    linewidth(n),   lineColor,  fillColor,  opacity(n),  fontSize(n),  fontColor, directionIndicators(l), colorSet(=), style(=defaultphotolocnstyle), numberingField
+            drawPhotoLocns          collection(r),                               radius(n),    linewidth(n),   lineColor,  fillColor,  opacity(n),  fontSize(n),  fontColor, directionIndicators(l), colorMacro(=), style(=defaultphotolocnstyle), aligntoimage(l=Yes), currentinspectiononly(l=No), currentPhotoOnly(l=No), numberingField(=), filter(=), viewOnly(l=No), noLabels(l=No)
+            drawSymbol              at(n), shape(r), text(=), location(r), size(n=10),  linewidth(n=2), lineColor(=Black), fillColor(=Yellow),  opacity(n=1),  fontSize(n=12),  fontColor(=Black)
+
+            drawMarkupMenu(b)       at(n), image, name, width(n=6), height(n=.3), buttonWidth(n=.3), spacing(n=.2)
+            drawMarkup(b)           at(n), width(n=6), height(n=8), data, name, viewonly(l=no), aligntoimage(l=Yes), default
+            saveMarkup(b)           name
+
+// -If-
+            if(b)                   condition, displayform(l=No), addform(l=No), editform(l=No), listedit(l=No), notempty, empty, var(n), form(l=No), report(l=No), phone(l=No), notPhone(l=Yes), usergroup, developer(l), developerMode(l), online(l), offline(l), web(l), mobile(l), urlaccount(s), runningTest(l), pendingOfflineUpdates(l), offlineDatabaseExists(l)
+            else(b)                 trace(l=No) 
+
+// -Repeat-
+            repeat(b)               collection, allpages(l=No), count(n), sort(=), sortexpression(=), max(n=9999), for, groups(l=No), name(=), values(=), csv(=), csv2(=), memolines(=), memolines2(=), paragraphs(=), rowKeys(=), query, untilWithin(n)
+            //repeat(b)               name(=), values(=)
+// -Misc-
+            set                     labelfontname, labelbold(l), labelfontsize(n), labelfontcolor, labelalign, labelsabove(l), phone(l=No), labelsaboveoffset(n), labelsabovefontsize(n), numtext, numoffset(n), numfontsize(n), erroffset(n), errfontsize(n), autoNewLine(n), editDisabled(l)
+            print                   data(r*)
+            printCompiled(b)
+            run                     template(r)
+            trace                   message, on(l), off(l), createLog(l)
+            crash                   message(*=)
+            defineDirectives(b)     name(=defaultdefinedirectives)
+            runDirectives           data(r)
+            execute(b)              section(*)
+            skip(b)                 
+            setVar                  value(*), data
+            incVar                  
+            setCondition            
+            clearCondition          
+            ifCondition(b)          
+            exit
+            loadWithFilters
+            appReload
+            debug                   active(l=Yes), start(l=No), stop(l=No), clear(l=No), message(=), watch(=)
+            expect(*)drawta
+            dartCode                code(r)
+            setRowColor             color(*)
+            runCode                 name(*)
+            createSettingsMenu      settingid(r), settingname(r)
+            memoryTest              size(n*)
+
+// =============== Form directives
+Form
+            drawTabBar              at(n), tabs(=), width(n=8), height(n=1)
+            tab(b)                  title(=)
+            defineLabelStyle        name(=defaultlabelstyle), fontname(=Arial), fontsize(n=14), fontcolor(=Black), backgroundcolor(=White), align(=Left), width(n=0), underline(l=No), bold(l=No)
+            drawLabel               at(n), label($=), data($=), prefix(=), suffix(=), fontName, fontsize(n), fontcolor, backgroundcolor, align, width(n), underline(l), bold(l), style(=defaultlabelstyle), includeInSettingsForm(l=No), url(=)
+            drawText                at(n), label($=), data($=), prefix(=), suffix(=), fontName, fontsize(n), fontcolor, backgroundcolor, align, width(n), underline(l), bold(l), style(=defaultlabelstyle), includeInSettingsForm(l=No), url(=)
+            progressMessage         at(n), name(r), data($=), fontName, fontsize(n), fontcolor, backgroundcolor, align, width(n), underline(l), bold(l), style(=defaultlabelstyle), includeInSettingsForm(l=No)
+            progressBar             at(n), name(r), width(n=4), height(n=4), color
+            progressMemo            at(n), name(r), width(n=2), height(n=.5), fontSize(n=6), default(=)
+
+            //defineControlStyle      name(=defaultcontrolstyle)
+            drawTextBox             at(n), label($=), labelWidth(n=0), name(r), width(n=2), default(=), disabled(l=No), allowEdit(l), hidden(l=No), mask(l=No), options, calendar(l=No), selectOnly(l=No), validation(=), refreshOnChange(l=No), numeric(l=No), email(l=No), reqd(l=No), fromSettings(l=Yes), geocode(l), lookup, onSelect(=)
+            drawCheckBox            at(n), name(r), default, validation, fromSettings(l=Yes), updateDatabase(l=No), hidden(l=No), disabled(l=No), clear(=), requiresOneOf(=)
+            drawComboBox            at(n), label($=), labelWidth(n=0), options(r), name(r), width(n=2)
+            drawMemoControl         at(n), label($=), labelWidth(n=0), name(r), width(n=2), height(n=1), default(=) , disabled(l=No), hidden(l=No), options, validation(=), reqd(l=No), selectmemoset, fromSettings(l=Yes), useCodeMirror(l=No), displayAsMarkdown(l=No), noCapitalization(l=No), fontSize(n=16), html(l=No), spellcheck(=)
+            drawChart               at(n), type(=), account(=All), width(n=4), height(n=2)
+            drawMemo                at(n), value(=), data(r), width(n=6), height(n=0), fontSize(n)
+            drawMarkdown            at(n), data(r), width(n=6), height(n=0)
+            drawSourceMemos         data(), width(n=10), height(n=2)
+            // name isn't used, but is left in to avoid error messages.
+            drawButton(ob)          at(n), name, text($), width(n=2), height(n=.5), runCode(=), databaseScript, offlineScript(l), offlineScript2(l), memo(=), disabled(l=No)
+            drawImage               at(n), name, data, labelWidth(n=0), label(=), width(n), height(n), maxWidth(n=12), default(=), align, opacity(n=1), allowUpload(l=No), backupFileName(=), photoResolution(=), photoQuality(=), compress(=), hiRes(l), resolution(=), noImageMessage(=), markup(l=No), signature(l=No), border(l=No), rotate(l)
+            drawPDFLink             at(n), text(r), width(n=2), name(r), allowUpload(l)
+            drawMap                 at(n), width(n=4), height(n=4), center(=), zoom(=), markers(=), marker(=), viewOnly(l=No)
+            drawMapMarker           location,address
+            define                  name(r), append(l=No), value($), data($), prefix(=), suffix(=), add(n), decimals(n=0), evaluate(=)
+            definememo              name(r), value(r)
+            clearcontrols           names(r*)
+            onFormLoad(b)
+            onChange(b)
+            beforeSave(b)
+            afterSave(b)
+            onAdd(b)
+            updateSettings(b)
+            copyPhotos              type(=last), filter(=), exclude(=), prefix(=), condition(=), selectedGroups(=), setUsed(l=Yes)
+            setControl              name(r), data, nextWithFilter
+            addDirective            directiveName(r), attrName(r), attrValue(r) 
+            runTests(b)             source(r), result(r), all(l=false)
+            test                    name(r), test(r), expect(r)
+            setPhotoGroups          collection(r), source(r)
+            drawSettingsForm        startRow(n=2.5), column1(n=1), column2(n=4.5), column3(n=6), column4(n=7.5)
+            formSettingsSection(b)  text(r*)
+            //ebsImport               templateName(r), templateID(r), maxProjects(r), maxInspectionsPerProject(r), maxPhotosPerInspection(r), deleteRows(lr), updateFirestore(lr), createProjects(lr), createAreas(lr), skipGroups(lr), sitePlanImageName(r),sitePlanMarkupName(r), progressMarkupName(r), importProjectSitePlan(l=No), importInspectionSitePlan(l=No)
+            ebs2Import              type(*)
+            recover 
+            //parseImportImages       templateName(r), accountID(r)
+            drawForm                at(n), width(n=6), height(n=8), source(=), title(=), viewOnly(l=No), allowEdit(l)
+            drawReport              at(n), width(n=6), height(n=8), source(=), title(=), section(=)
+            drawSavedPDF            at(n), data(r), width(n=6), height(n=8), reportName(=)
+            ///drawSavedPDF            at(n), text(r), width(n=6), data(r)
+            // uploadPDF is Async and is executed in EBOffline
+            uploadPDF               at(n), text(r), width(n=4), name(r)
+            drawPDFViewer           at(n), text(r), width(n=2), height(n=.5), data(r)
+            drawWidget              name(r), width(n=4), height(n=2)
+            generatePhrases
+            translate
+            translateClear
+            compileAndRun           type(=Form), source(r)
+            showCompiled(b)
+            drawList(b)             at(n), collection(r), title($r), sortField(=), allowEdit(l=Yes), allowAdd(l=Yes), allowDelete(l=Yes), allowDeleteIfEmpty(=), addWithImages(l=No), allowRowMove(l=No), selectedRowColor(=Yellow), viewOnly(l=No)
+            cell(b)                 width(n=3), rowHeight(n=.5), selectTrace(l=No)
+            grid(b)                 rowHeight(n=.5), showAllRows(l=No), showAllRowsWithParentFields(l=No), filter(=), selectTrace(l=No)
+            column                  heading(r), width(nr), data(r), sort(l=No), filter(l=No), wrap(l=No), resize(l=No), optional(l=No), url(=), filterSelectOptions(=), editable(l=No), for(=)
+            groupRows
+            runParseProcedure(b)    memo(=)
+            geoCode                 address(r), name(r)
+            calc                    result(r), sum, multiply 
+            sendEmail               to(r), from(r), cc, bcc, subject(r), message
+            drawPDF                 data(r)
+            saveForm
+            restoreForm
+            disableForm             condition(=Yes)
+
+// =============== Report directives
+Report
+            startNewLine            spacing(n=1)
+            startNewPage            within(n=0), minimumPageContent(n), bottomMargin(n=0)
+            moveToPage              page(r*)
+            moveToNextPage          within(n=0)
+            defineTextStyle         name(=defaulttextstyle), fontName(r), fontSize(rn), fontColor(=Black), backgroundColor(=Clear), align(=Left), width(n=0), underline(l=No), bold(l=No), italic(l=No)
+            drawText                at(n), data($rf), prefix(=), suffix(=), fontName, fontSize(n), fontColor, backgroundColor, align, underline(l), underLineWidth(l=No), bold(l), italic(l), width(n), link(=), style(=defaulttextstyle), page(n)
+            //drawdatawithlabel       at(n), label($r), data(r), prefix(=), suffix(=), spacing(n), width(n)
+            defineMemoStyle         name(=defaultmemostyle), fontName(r), fontSize(rn), fontColor(=Black), backgroundColor(=White), align(=Left), underline(l=No),  bold(l=No), italic(l=No)
+            drawMemo                at(n), value(=), data(=), fontName, fontSize(n), fontColor, backgroundColor, align, underline(l), bold(l), italic(l), width(n=4), height(n=0), margin(n=0), style(=defaultmemostyle), border(l=No), tabs(=), hidden(l=No), lineSpacing(n=.25), bullets, numericBullets, bulletIndent(n), overflow(l=No), overflowBottomMargin(n=0), html(l=No)
+            // setMemoHeight needs same attributes as drawMemo
+            setMemoHeight           at(n), data(rf), fontName, fontSize(n), fontColor, backgroundColor, align, underline(l), bold(l), italic(l), width(n=4), height(n=0), margin(n=0), style(=defaultmemostyle), border(l=No), bottomMargin(n=0), html(l=No)
+            drawImage               at(n), data(r), width(rn), height(rn), align(=Left), opacity(n=1), rotatePortrait(l)
+            definePageMask(b)
+            drawPageMask
+            //drawPageNumber          at(n), format, style(=DefaultTextStyle)
+            drawCheckbox            at(n), data(rf)
+            define                  name(r), append(l=No), value($), data($), prefix(=), suffix(=), add, decimals(n=0), evaluate(=), pad(n)
+            keepTogether(b)         
+            TestForNewPage(b)       
+            push                    value(*)
+            pop                     name(*)
+            delay                   seconds(*n)
+            startDiagnostics
+            endDiagnostics
+            drawTable(b)            at(n),  collection, rowKeys(=), fontName(=Arial), fontSize(n=8), fontColor(=Black), bold(l=No), italic(l=No), underline(l=No), headingLines(n=1), headingFillColor(=White), rowHeight(n=.25), lineWidth(n=.5), lineColor(=Black), sort, start(n), max(n)
+            tableColumn             width(n=1), heading(r), fontName(=Arial), fontSize(n=8), fontColor(=Black), bold(l=No), italic(l=No), underline(l=No), data(r), fillColor(=White), opacity(n=1), align(=Left), total(l=No), currency(l=No), commas(l=No), memo(l=No)
+            tableCalc               collection(r), field(r), keys(r), key(r)
+            LogInspection(b)        description(*r)
+            PhotoDownloadProcedure  zipFilename
+            PhotoDownload           url(r), filename(r)
+            savePDF                 collection(r), type(r), name(r)
+            setTraceVars
+            calcHeight(b)           name
+            alert                   message(=Alert), heading(=Heading)

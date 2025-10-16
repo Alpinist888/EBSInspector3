@@ -1,0 +1,104 @@
+SECTION             DIRECTIVE               ATTRIBUTES
+Database
+                    collection(ob)          name, key, parent(=), sequence(=), database(=), groups(=), onlineOnly(l=No)
+                    filter                  field, equalTo(=)
+AppMenu
+                    bannerLogo              name(r)
+                    menuItem                text(r), template(=), required(=), userGroups(=), PCOnly(l=No)
+SplitView
+                    drawList                template(r), title(r), sortField(=), allowEdit(l=Yes), allowAdd(l=Yes), allowDelete(l=Yes), allowDeleteIfEmpty(=), addWithImages(l=No), allowRowMove(l=No), selectedRowColor(=Yellow), viewOnly(l=No)
+                    drawForm                title(r), template(r), scroll(l=Yes), viewOnly(l=No), allowEdit(l), width(n=8)
+List
+                    cell(b)                 width(n=4), rowHeight(n=.5)
+                    groupRows               rowHeight(n=.5), type(=Parent)
+                    drawLabel               label(=), data(=), prefix(=), suffix(=), fontName(r), fontsize(nr), fontcolor(r), backgroundcolor(r), align(r), rightAlign(l=No), width(nr), underline(lr), bold(lr), style(=defaultlistcelllabelstyle), url(=)
+                    drawImage               name, data, width(n=2), height(n=2)
+                    drawCheckBox            name(r), default, updateDatabase(l=No)
+                    drawMemoControl         label(=), labelWidth(n=0), name(r), width(n=2), height(n=1), default(=) , disabled(l), hidden(l=no), fontSize(n=16)
+                    drawMemo                data(r), width(n=2), height(n=.5), fontSize(n=6)
+Cursor
+                    setPageSize             width(rn), height(rn)
+                    setMargins              left(n), right(n), top(n), bottom(n)
+                    setIndent               left(rn), right(rn)
+                    moveTop
+                    moveBottom
+                    moveLeft                distance(n*)
+                    moveRight               distance(rn*)
+                    moveUp                  distance(rn*)
+                    moveDown                distance(rn*)
+                    moveAbsolute            across(rn), down(rn)
+                    saveCursor              name(=DefaultCursorName)
+                    saveMaxCursor           name(=DefaultCursorName)
+                    restoreCursor           name(=DefaultCursorName)
+Drawing
+                    defineLineStyle         name(r=defaultlinestyle), linewidth(n=1), linecolor(=Black), opacity(n=1)
+                    defineFillStyle         name(r=defaultfillstyle), linewidth(n=1), linecolor(=Black), fillcolor(=Yellow), opacity(n=.5)
+                    drawLineRight           distance(rn*), linewidth(rn), linecolor(r), opacity(nr), style(=defaultlinestyle)
+                    drawLineLeft            distance(rn*), linewidth(rn), linecolor(r), opacity(nr), style(=defaultlinestyle)
+                    drawLineUp              distance(rn*), linewidth(rn), linecolor(r), opacity(nr), style(=defaultlinestyle)
+                    drawLineDown            distance(rn*), linewidth(rn), linecolor(r), opacity(nr), style(=defaultlinestyle)
+                    drawLineAcross          linewidth(rn), linecolor(r), opacity(nr), style(=defaultlinestyle)
+                    drawLine                from(r), to(r), linewidth(rn), linecolor(r), opacity(nr), style(=defaultlinestyle)
+                    defineArrowStyle        name(r=defaultarrowstyle), linewidth(n=2), linecolor(=Black), fillcolor(=Black), opacity(n=1), arrowlength(n=10), arrowindent(n=3), arrowwidth(n=4)
+                    drawArrow               from(r), to(r), linewidth(rn),linecolor(r), fillcolor(r), opacity(nr), arrowlength(rn), arrowindent(rn), arrowwidth(rn), style(=defaultarrowstyle), fixedSize(l=No)
+                    drawBox                 height(rn), width(rn), linewidth(n), linecolor, fillcolor, opacity(n), style(=defaultfillstyle)
+                    drawRect                from(r), to(r), linewidth(rn), linecolor(r), fillcolor(r), opacity(nr), style(=defaultfillstyle)
+                    drawCircle              center(r), radius(rn), linewidth(rn), linecolor(r), fillcolor(r), opacity(nr), style(=defaultfillstyle)
+                    drawPolygon             points(r), linewidth(rn), linecolor(r), fillcolor(r), opacity(nr), style(=defaultfillstyle)
+Site Plans
+                    definePhotoLocnStyle    name(=cnstyle), radius(n=10), linewidth(n=2), linecolor(=Black), fillcolor(=Yellow), opacity(n=1), fontSize(n=12), fontColor(=Black), directionIndicators(l=Yes)
+                    drawPhotoLocn           text(=), location(r), direction(n=0), radius(n), linewidth(n), lineColor, fillColor, opacity(n), fontSize(n), fontColor, directionIndicators(l), colorSet(=), style(=defaultphotolocnstyle), numberingField
+                    drawPhotoLocns          collection(r), radius(n), linewidth(n), lineColor, fillColor, opacity(n), fontSize(n), fontColor, directionIndicators(l), colorMacro(=), style(=defaultphotolocnstyle), aligntoimage(l=Yes), currentinspectiononly(l=No), currentPhotoOnly(l=No), numberingField(=), filter(=), viewOnly(l=No), noLabels(l=No)
+                    drawMarkupMenu(b)       image, name, width(n=6), height(n=.3), buttonWidth(n=.3), spacing(n=.2)
+                    drawMarkup(b)           width(n=6), height(n=8), data, name, viewonly(l=no), aligntoimage(l=Yes), default
+Statements
+                    if(b)                   condition, displayform(l=No), addform(l=No), editform(l=No), notempty, empty, var(n), phone(l=No), notPhone(l=Yes), usergroup, developer(l), online(l), offline(l), web(l), mobile(l)
+                    else(b)                 trace(l=No) 
+                    repeat(b)               collection, allpages(l=No), count(n), sort(=), sortexpression(=), max(n=9999), for, groups(l=No), name(=), values(=), memolines(=), paragraphs(=), query, untilWithin(n)
+                    setVar                  value(*), data
+                    incVar                  
+                    setCondition            
+                    clearCondition          
+                    ifCondition(b)          
+                    exit
+                    define                  name(r), append(l=No), value(), data(), prefix(=), suffix(=), add(n), decimals(n=0), evaluate(=)
+Misc
+                    set                     labelfontname, labelbold(l), labelfontsize(n), labelfontcolor, labelalign, labelsabove(l), phone(l=No), labelsaboveoffset(n), labelsabovefontsize(n), numtext, numoffset(n), numfontsize(n), erroffset(n), errfontsize(n), autoNewLine(n), editDisabled(l)*)
+                    skip(b)      
+                    alert                   message(=Alert), heading(=Heading)           
+Forms
+                    drawLabel               label(=), data(=), prefix(=), suffix(=), fontName, fontsize(n), fontcolor, backgroundcolor, align, width(n), underline(l), bold(l), style(=defaultlabelstyle), includeInSettingsForm(l=No), url(=)
+                    drawTextBox             label(=), labelWidth(n=0), name(r), width(n=2), default(f=), disabled(l=No), allowEdit(l), hidden(l=No), mask(l=No), options, calendar(l=No), selectOnly(l=No), validation(=), refreshOnChange(l=No), numeric(l=No), email(l=No), reqd(l=No), fromSettings(l=Yes), geocode(l), lookup, onSelect(=)
+                    drawCheckBox            name(r), default, validation, fromSettings(l=Yes), updateDatabase(l=No), hidden(l=No), disabled(l=No), clear(=), requiresOneOf(=)
+                    drawMemoControl         label(=), labelWidth(n=0), name(r), width(n=2), height(n=1), default(=) , disabled(l=No), hidden(l=No), options, validation(=), reqd(l=No), selectmemoset, fromSettings(l=Yes), useCodeMirror(l=No), displayAsMarkdown(l=No), noCapitalization(l=No), fontSize(n=16), html(l=No), spellcheck(=)
+                    drawMemo                value(=), data(r), width(n=6), height(n=0), fontSize(n)
+                    drawButton(ob)          name, text(), width(n=2), height(n=.5), disabled(l=No)
+                    drawImage               name, data, labelWidth(n=0), label(=), width(n), height(n), maxWidth(n=12), default(=), align, opacity(n=1), allowUpload(l=No), backupFileName(=), photoResolution(=), photoQuality(=), compress(=), hiRes(l), resolution(=), noImageMessage(=), markup(l=No), signature(l=No), border(l=No), rotate(l)
+                    definememo              name(r), value(r)
+                    clearcontrols           names(r*)
+Forms - Events
+                    onFormLoad(b)
+                    onChange(b)
+                    beforeSave(b)
+                    afterSave(b)
+                    onAdd(b)
+                    updateSettings(b)
+                    copyPhotos              type(=last), filter(=), exclude(=), prefix(=), condition(=), selectedGroups(=), setUsed(l=Yes)
+                    setControl              name(r), data, nextWithFilter
+                    editDisable             state(l=Yes)
+Reports1 - Rendering
+                    defineTextStyle         name(=defaulttextstyle), fontName(r), fontSize(rn), fontColor(=Black), backgroundColor(=Clear), align(=Left), width(n=0), underline(l=No), bold(l=No), italic(l=No)
+                    drawText                data(rf), prefix(=), suffix(=), fontName, fontSize(n), fontColor, backgroundColor, align, underline(l), underLineWidth(l=No), bold(l), italic(l), width(n), style(=defaulttextstyle)
+                    defineMemoStyle         name(=defaultmemostyle), fontName(r), fontSize(rn), fontColor(=Black), backgroundColor(=White), align(=Left), underline(l=No),  bold(l=No), italic(l=No)
+                    drawMemo                value(=), data(=), fontName, fontSize(n), fontColor, backgroundColor, align, underline(l), bold(l), italic(l), width(n=4), height(n=0), margin(n=0), style(=defaultmemostyle), border(l=No), tabs(=), hidden(l=No), lineSpacing(n=.25), bullets, numericBullets, bulletIndent(n)
+                    setMemoHeight           data(rf), fontName, fontSize(n), fontColor, backgroundColor, align, underline(l), bold(l), italic(l), width(n=4), height(n=0), margin(n=0), style(=defaultmemostyle), border(l=No), bottomMargin(n=0), html(l=No)
+                    drawImage               data(r), width(rn), height(rn), align(=Left), opacity(n=1)
+                    drawCheckbox            data(rf)
+Reports2 - Paging
+                    startNewPage            within(n=0)
+                    definePageMask(b)
+                    drawPageMask
+                    moveToPage              page(r*)
+                    moveToNextPage          within(n=0)
+                    keepTogether(b)         
+                    TestForNewPage(b)
