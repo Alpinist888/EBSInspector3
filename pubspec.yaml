@@ -112,7 +112,7 @@ dependencies:
   fleather: ^1.7.0
   parchment: ^1.7.0
   htmltopdfwidgets: ^1.0.3
-  flutter_quill: ^10.8.2
+  flutter_quill: 11.4.2
   archive: ^3.4.9
   sendgrid_mailer: ^0.1.3
   clipboard: ^0.1.3

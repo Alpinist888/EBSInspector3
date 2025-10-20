@@ -22,7 +22,6 @@ class PDFViewer extends StatelessWidget {
         child: CupertinoButton(
             padding: EdgeInsets.all(2.0),
             color: CupertinoColors.activeBlue,
-            minSize: 60,
             disabledColor: CupertinoColors.inactiveGray,
             pressedOpacity: 0.6,
             borderRadius: const BorderRadius.all(Radius.circular(4.0)),
@@ -33,7 +32,7 @@ class PDFViewer extends StatelessWidget {
                   url: url!,
                 ),
               );
-            },
+            }, minimumSize: Size(60, 60),
             child: Text(text!, style: TextStyle(color: CupertinoColors.white))),
       ),
     );

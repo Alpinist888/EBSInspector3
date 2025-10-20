@@ -1,37 +1,42 @@
+import 'dart:async';
+
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+
 import '../EBClasses/Database/EBDatabase.dart';
 import 'list_english_words.dart';
 
 class CustomTextEdittingController extends TextEditingController {
-  CustomTextEdittingController({super.text, this.listErrorTexts = const []});
+  CustomTextEdittingController({super.text, required this.listErrorTexts});
   final List<String> listErrorTexts;
 
   @override
-  TextSpan buildTextSpan(
-      {BuildContext? context, TextStyle? style, bool? withComposing}) {
+  TextSpan buildTextSpan({BuildContext? context, TextStyle? style, bool? withComposing}) {
+    if (listErrorTexts.isEmpty) return TextSpan(text: text, style: style);
     final children = <TextSpan>[];
-    if (listErrorTexts.isEmpty) {
-      return TextSpan(text: text, style: style);
-    }
     try {
+      // Escape each error string before joining to avoid regex surprises.
+      final pattern = RegExp(r'\b(' + listErrorTexts.map(RegExp.escape).join('|') + r')\b');
       text.splitMapJoin(
-          RegExp(r'\b(' + listErrorTexts.join('|').toString() + r')+\b'),
-          onMatch: (m) {
-        children.add(TextSpan(
-          text: m[0],
-
-          ///style: style!.copyWith(
-          style: style!.copyWith(
+        pattern,
+        onMatch: (m) {
+          children.add(TextSpan(
+            text: m[0],
+            style: style!.copyWith(
               decoration: TextDecoration.underline,
               decorationStyle: TextDecorationStyle.wavy,
-              decorationColor: Colors.red),
-        ));
-        return "";
-      }, onNonMatch: (n) {
-        children.add(TextSpan(text: n, style: style));
-        return n;
-      });
-    } on Exception {
+              decorationColor: Colors.red,
+            ),
+          ));
+          return '';
+        },
+        onNonMatch: (n) {
+          children.add(TextSpan(text: n, style: style));
+          return n;
+        },
+      );
+    } catch (_) {
       return TextSpan(text: text, style: style);
     }
     return TextSpan(children: children, style: style);
@@ -39,13 +44,21 @@ class CustomTextEdittingController extends TextEditingController {
 }
 
 class SpellcheckedTextEditor extends StatefulWidget {
-  const SpellcheckedTextEditor(
-      {super.key,
-      required this.initialText,
-      required this.backgroundColor,
-      required this.onChange});
+  const SpellcheckedTextEditor({
+    super.key,
+    required this.initialText,
+    required this.backgroundColor,
+    required this.onChange,
+    this.readOnly = false,
+    this.minLines = 4,
+    this.maxLines,
+  });
+
   final String initialText;
   final Color backgroundColor;
+  final bool readOnly;
+  final int? minLines;
+  final int? maxLines;
   final void Function(String text, List<String> misspelled) onChange;
 
   @override
@@ -53,94 +66,234 @@ class SpellcheckedTextEditor extends StatefulWidget {
 }
 
 class _SpellcheckedTextEditorState extends State<SpellcheckedTextEditor> {
-  final List<String> listErrorTexts = [];
-  final List<String> listTexts = [];
-  CustomTextEdittingController _controller = CustomTextEdittingController();
+  late CustomTextEdittingController _controller;
+  final List<String> _errors = [];
+  Timer? _debounce;
 
-  final _ms = <String>[];
+  static final RegExp _wordRE = RegExp(r"[A-Za-z']+");
+  static final RegExp _hasDigitOrBracket = RegExp(r"[0-9\()]");
+
+  // UI state for the “Add to dictionary” pill
+  String? _selectedMisspelled;
+  bool get _showAddPill => _selectedMisspelled != null && !widget.readOnly;
 
   @override
   void initState() {
-    _controller = CustomTextEdittingController(listErrorTexts: listErrorTexts);
-    _controller.text = widget.initialText;
     super.initState();
+    _controller = CustomTextEdittingController(listErrorTexts: _errors)..text = widget.initialText;
+    // Recompute initially & listen for selection changes.
+    _recompute(widget.initialText, ignoreTrailingWord: false);
+    _controller.addListener(_onSelectionMaybeMisspelled);
   }
 
   @override
-  void didUpdateWidget(oldWidget) {
-    _controller.text = widget.initialText;
+  void didUpdateWidget(covariant SpellcheckedTextEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialText != widget.initialText) {
+      _controller.text = widget.initialText;
+      _recompute(widget.initialText, ignoreTrailingWord: false);
+    }
   }
 
-  void _handleOnChange(String text) {
-    _handleSpellCheck(text, true);
-    //   EBForm.formData[name] = text;
-    //   EBExecute.executeOnChangeDirectives();
-    // },
-
-    widget.onChange(text, _ms);
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.removeListener(_onSelectionMaybeMisspelled);
+    _controller.dispose();
+    super.dispose();
   }
 
-  void _handleSpellCheck(String text, bool ignoreLastWord) {
-    final addlWords =
-        EBDatabase.evaluate("settings.SelectLists.AdditionalWords")!;
-    final additionalWords = <String>[];
-    for (var w in addlWords.split(",")) {
-      additionalWords.add(w.trim().toLowerCase());
-    }
-    if (!text.contains(' ')) {
-      return;
-    }
-    _ms.clear();
-    final arr = text.split(' ');
-    if (ignoreLastWord) {
-      arr.removeLast();
-    }
-    for (var word in arr) {
-      if (word.isEmpty) {
-        continue;
-      } else if (_isWordHasNumberOrBracket(word)) {
-        continue;
+  // ---- Spellcheck core -----------------------------------------------------
+
+  List<String> _loadAdditionalWords() {
+    final raw = EBDatabase.evaluate("settings.SelectLists.AdditionalWords") ?? '';
+    return raw
+        .split(',')
+        .map((w) => w.trim().toLowerCase())
+        .where((w) => w.isNotEmpty)
+        .toList();
+  }
+
+  void _queueRecompute(String text, {bool ignoreTrailingWord = true}) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 200), () {
+      _recompute(text, ignoreTrailingWord: ignoreTrailingWord);
+      widget.onChange(text, List<String>.from(_errors));
+      _onSelectionMaybeMisspelled(); // refresh pill visibility after recompute
+    });
+  }
+
+  void _recompute(String text, {required bool ignoreTrailingWord}) {
+    final allow = _loadAdditionalWords();
+    _errors.clear();
+
+    final matches = _wordRE.allMatches(text).toList();
+    for (int i = 0; i < matches.length; i++) {
+      final m = matches[i];
+      final word = m.group(0)!;
+
+      final isLast = i == matches.length - 1;
+      final caretAtEnd = _controller.selection.end == text.length;
+      if (ignoreTrailingWord && isLast && caretAtEnd && !text.endsWith(' ')) continue;
+
+      if (_hasDigitOrBracket.hasMatch(word)) continue;
+
+      final lw = word.toLowerCase();
+      if (!listEnglishWords.contains(lw) && !allow.contains(lw)) {
+        _errors.add(word);
       }
-      final wordToCheck = word.replaceAll(RegExp(r"[^\s\w]"), '');
-      final wordToCheckInLowercase = wordToCheck.toLowerCase();
-      if (!listTexts.contains(wordToCheckInLowercase)) {
-        listTexts.add(wordToCheckInLowercase);
-        if (!listEnglishWords.contains(wordToCheckInLowercase) &&
-            !additionalWords.contains(wordToCheckInLowercase)) {
-          listErrorTexts.add(wordToCheck);
-          _ms.add(wordToCheck);
-        }
+    }
+    setState(() {}); // repaint underlines
+  }
+
+  // ---- Selection helpers & add-to-dictionary ------------------------------
+
+  String? _currentWordAtSelection() {
+    final v = _controller.value;
+    final sel = v.selection;
+    if (!sel.isValid) return null;
+    final text = v.text;
+
+    int i = sel.start, j = sel.end;
+    if (i < 0 || j < 0 || i > text.length || j > text.length) return null;
+
+    // If collapsed, expand to the word at caret.
+    if (sel.isCollapsed) {
+      i = j = sel.baseOffset;
+    }
+    while (i > 0 && _wordRE.hasMatch(text.substring(i - 1, i))) i--;
+    while (j < text.length && _wordRE.hasMatch(text.substring(j, j + 1))) j++;
+    final w = text.substring(i, j).trim();
+    return w.isEmpty ? null : w;
+  }
+
+  void _onSelectionMaybeMisspelled() {
+    final w = _currentWordAtSelection();
+    if (w != null && _errors.contains(w)) {
+      if (_selectedMisspelled != w) setState(() => _selectedMisspelled = w);
+    } else {
+      if (_selectedMisspelled != null) setState(() => _selectedMisspelled = null);
+    }
+  }
+
+  Future<void> _writeAdditionalWords(List<String> words) async {
+    // Writes the comma separated list back to Settings.SelectLists.AdditionalWords
+    final settings = EBDatabase.collections["Settings"]!;
+    for (final row in settings.rows) {
+      if ((row["SettingName"] ?? '').toString().toLowerCase() == "selectlists") {
+        final updated = Map<String, String?>.from(row);
+        updated["AdditionalWords"] = words.join(', ');
+        await settings.update(updated);
+        return;
       }
     }
   }
 
-  bool _isWordHasNumberOrBracket(String s) {
-    return s.contains(RegExp(r'[0-9\()]'));
+  Future<void> _addToDictionary(String word) async {
+    if (word.isEmpty) return;
+    final raw = EBDatabase.evaluate("settings.SelectLists.AdditionalWords") ?? '';
+    final list = raw.isEmpty ? <String>[] : raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    final lower = list.map((e) => e.toLowerCase()).toSet();
+    if (!lower.contains(word.toLowerCase())) {
+      list.add(word);
+      await _writeAdditionalWords(list);
+      _recompute(_controller.text, ignoreTrailingWord: false);
+      _selectedMisspelled = null;
+    }
   }
+
+  // Custom toolbar (not used on web)
+  Widget _contextMenu(BuildContext context, EditableTextState state) {
+    if (kIsWeb) {
+      // On web we return the default menu; Chrome handles it.
+      return AdaptiveTextSelectionToolbar.buttonItems(
+        anchors: state.contextMenuAnchors,
+        buttonItems: state.contextMenuButtonItems,
+      );
+    }
+
+    final value = state.textEditingValue;
+    final word = _currentWordAtSelection();
+    final defaultToolbar = AdaptiveTextSelectionToolbar.buttonItems(
+      anchors: state.contextMenuAnchors,
+      buttonItems: state.contextMenuButtonItems,
+    );
+    if (word == null || !_errors.contains(word)) return defaultToolbar;
+
+    return AdaptiveTextSelectionToolbar(
+      anchors: state.contextMenuAnchors,
+      children: [
+        ...state.contextMenuButtonItems.map(
+          (item) => TextSelectionToolbarTextButton(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            onPressed: () => item.onPressed?.call(),
+            child: Text(item.label ?? ''),
+          ),
+        ),
+        const SizedBox(width: 8),
+        TextButton(
+          onPressed: () {
+            Navigator.of(context).maybePop();
+            _addToDictionary(word);
+          },
+          child: const Text('Add to dictionary'),
+        ),
+      ],
+    );
+  }
+
+  // ---- UI ------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
-    return Focus(
-      onFocusChange: (hasFocus) {
-        if (!hasFocus) {
-          _handleSpellCheck(_controller.text, false);
-        }
-      },
-      child: TextFormField(
-          controller: _controller,
-          onChanged: _handleOnChange,
-          minLines: 20,
-          maxLines: 20,
-          decoration: InputDecoration(
-              fillColor: widget.backgroundColor,
-              filled: true,
-              focusedBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: Colors.black)),
-              enabledBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: Colors.black)),
-              disabledBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: Colors.black)))),
+    return Stack(
+      alignment: Alignment.topRight,
+      children: [
+        Focus(
+          onFocusChange: (hasFocus) {
+            if (!hasFocus) _recompute(_controller.text, ignoreTrailingWord: false);
+          },
+          child: CupertinoTextField(
+            controller: _controller,
+            readOnly: widget.readOnly,
+            style: const TextStyle(fontSize: 14.0, fontFamily: "Arial"),
+            minLines: widget.minLines,
+            maxLines: widget.maxLines,
+            decoration: BoxDecoration(
+              color: widget.backgroundColor,
+              border: Border.all(color: CupertinoColors.black, width: 1),
+              borderRadius: BorderRadius.circular(2),
+            ),
+            textAlign: TextAlign.start,
+            textAlignVertical: TextAlignVertical.top,
+            keyboardType: TextInputType.multiline,
+            enableInteractiveSelection: true,
+            enableSuggestions: false,
+            onChanged: (t) => _queueRecompute(t, ignoreTrailingWord: true),
+            // Important: keep builder but it returns default on web (no blocking overlay)
+            contextMenuBuilder: _contextMenu,
+          ),
+        ),
+
+        // Small “Add to dictionary” pill shown only on web (or anywhere) when a misspelled
+        // word is selected and the field is editable.
+        if (_showAddPill)
+          Padding(
+            padding: const EdgeInsets.all(6.0),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0xFF1F6FEB), // subtle blue
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: CupertinoButton(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                minimumSize: Size.zero,
+                onPressed: () => _addToDictionary(_selectedMisspelled!),
+                child: const Text('Add to dictionary', style: TextStyle(color: Colors.white, fontSize: 12)),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

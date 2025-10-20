@@ -103,6 +103,9 @@ class MemoControl extends StatelessWidget {
       child = SpellcheckedTextEditor(
         initialText: text,
         backgroundColor: backgroundColor!,
+        readOnly: disabled!,
+        minLines: 4,
+        maxLines: null,
         onChange: (text, misspelled) {
           EBForm.formData[name] = text;
           EBExecute.executeOnChangeDirectives();
