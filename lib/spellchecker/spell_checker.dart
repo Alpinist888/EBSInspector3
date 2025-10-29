@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 
 import '../EBClasses/Database/EBDatabase.dart';
@@ -12,12 +13,14 @@ class CustomTextEdittingController extends TextEditingController {
   final List<String> listErrorTexts;
 
   @override
-  TextSpan buildTextSpan({BuildContext? context, TextStyle? style, bool? withComposing}) {
+  TextSpan buildTextSpan(
+      {BuildContext? context, TextStyle? style, bool? withComposing}) {
     if (listErrorTexts.isEmpty) return TextSpan(text: text, style: style);
     final children = <TextSpan>[];
     try {
       // Escape each error string before joining to avoid regex surprises.
-      final pattern = RegExp(r'\b(' + listErrorTexts.map(RegExp.escape).join('|') + r')\b');
+      final pattern =
+          RegExp(r'\b(' + listErrorTexts.map(RegExp.escape).join('|') + r')\b');
       text.splitMapJoin(
         pattern,
         onMatch: (m) {
@@ -70,20 +73,37 @@ class _SpellcheckedTextEditorState extends State<SpellcheckedTextEditor> {
   final List<String> _errors = [];
   Timer? _debounce;
 
-  static final RegExp _wordRE = RegExp(r"[A-Za-z']+");
+  final _fieldKey = GlobalKey();
+  final _scrollController = ScrollController();
+  Offset? _caretLocal;
+  static const _kPadding = EdgeInsets.fromLTRB(8, 8, 8, 8);
+
+  Offset? _pillPos;
+  static const double _pillHeight = 28;
+  static const double _pillWidth  = 148;
+
+  static final RegExp _wordRE = RegExp(r"[\p{L}']+", unicode: true);
   static final RegExp _hasDigitOrBracket = RegExp(r"[0-9\()]");
 
   // UI state for the “Add to dictionary” pill
   String? _selectedMisspelled;
-  bool get _showAddPill => _selectedMisspelled != null && !widget.readOnly;
+  bool get _showAddPill {
+    final sel = _controller.selection;
+    return !widget.readOnly &&
+        _selectedMisspelled != null &&
+        sel.isValid &&
+        !sel.isCollapsed;
+  }
 
   @override
   void initState() {
     super.initState();
-    _controller = CustomTextEdittingController(listErrorTexts: _errors)..text = widget.initialText;
+    _controller = CustomTextEdittingController(listErrorTexts: _errors)
+      ..text = widget.initialText;
     // Recompute initially & listen for selection changes.
     _recompute(widget.initialText, ignoreTrailingWord: false);
     _controller.addListener(_onSelectionMaybeMisspelled);
+    _scrollController.addListener(_updateSelectionGeometry);
   }
 
   @override
@@ -99,14 +119,17 @@ class _SpellcheckedTextEditorState extends State<SpellcheckedTextEditor> {
   void dispose() {
     _debounce?.cancel();
     _controller.removeListener(_onSelectionMaybeMisspelled);
+    _scrollController.removeListener(_updateSelectionGeometry);
     _controller.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
   // ---- Spellcheck core -----------------------------------------------------
 
   List<String> _loadAdditionalWords() {
-    final raw = EBDatabase.evaluate("settings.SelectLists.AdditionalWords") ?? '';
+    final raw =
+        EBDatabase.evaluate("settings.SelectLists.AdditionalWords") ?? '';
     return raw
         .split(',')
         .map((w) => w.trim().toLowerCase())
@@ -120,6 +143,7 @@ class _SpellcheckedTextEditorState extends State<SpellcheckedTextEditor> {
       _recompute(text, ignoreTrailingWord: ignoreTrailingWord);
       widget.onChange(text, List<String>.from(_errors));
       _onSelectionMaybeMisspelled(); // refresh pill visibility after recompute
+      _updateSelectionGeometry(); // ensure it repositions after reflow
     });
   }
 
@@ -134,7 +158,8 @@ class _SpellcheckedTextEditorState extends State<SpellcheckedTextEditor> {
 
       final isLast = i == matches.length - 1;
       final caretAtEnd = _controller.selection.end == text.length;
-      if (ignoreTrailingWord && isLast && caretAtEnd && !text.endsWith(' ')) continue;
+      if (ignoreTrailingWord && isLast && caretAtEnd && !text.endsWith(' '))
+        continue;
 
       if (_hasDigitOrBracket.hasMatch(word)) continue;
 
@@ -168,19 +193,90 @@ class _SpellcheckedTextEditorState extends State<SpellcheckedTextEditor> {
   }
 
   void _onSelectionMaybeMisspelled() {
+    // Only check if the selection is valid and not collapsed.
+    final v = _controller.value;
+    if (!v.selection.isValid || v.selection.isCollapsed) {
+      if (_selectedMisspelled != null)
+        setState(() {
+          _selectedMisspelled = null;
+          _pillPos = null;
+        });
+      return;
+    }
+
+    // Check if the selection is a misspelled word.
     final w = _currentWordAtSelection();
     if (w != null && _errors.contains(w)) {
       if (_selectedMisspelled != w) setState(() => _selectedMisspelled = w);
+      _updateSelectionGeometry();
     } else {
-      if (_selectedMisspelled != null) setState(() => _selectedMisspelled = null);
+      if (_selectedMisspelled != null)
+        setState(() {
+          _selectedMisspelled = null;
+          _pillPos = null;
+        });
     }
+  }
+
+  void _updateSelectionGeometry() {
+    final sel = _controller.selection;
+    if (!sel.isValid || sel.isCollapsed) {
+      setState(() => _pillPos = null);
+      return;
+    }
+
+    final fieldBox = _fieldKey.currentContext?.findRenderObject() as RenderBox?;
+    if (fieldBox == null) return;
+    final fieldSize = fieldBox.size;
+    final fieldWidth = fieldSize.width;
+
+    // layout identical to the field
+    final tp = TextPainter(
+      text: TextSpan(
+        text: _controller.text,
+        style: const TextStyle(fontSize: 14.0, fontFamily: "Arial"),
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: null,
+    );
+    final maxTextWidth = fieldWidth - _kPadding.horizontal;
+    if (maxTextWidth <= 0) return;
+    tp.layout(maxWidth: maxTextWidth);
+
+    // get the current line box for the selected word
+    final boxes = tp.getBoxesForSelection(
+      TextSelection(baseOffset: sel.start, extentOffset: sel.end),
+    );
+    if (boxes.isEmpty) { setState(() => _pillPos = null); return; }
+    // If the selection spans multiple lines, use the first line’s box.
+    final b = boxes.first;
+
+    // Convert to field-local coords
+    final left  = _kPadding.left + b.left;
+    final right = _kPadding.left + b.right;
+    final top   = _kPadding.top  + b.top  - _scrollController.offset;
+
+    // Default: show on the right of the selection
+    double x = right + 8;
+    // If it would overflow, flip to the left of the selection
+    if (x + _pillWidth > fieldWidth - 6) {
+      x = left - _pillWidth - 8;
+    }
+    // Vertical: just above the line; clamp inside the box
+    double y = (top - _pillHeight - 4).clamp(2.0, fieldSize.height - _pillHeight - 2.0);
+
+    setState(() => _pillPos = Offset(
+      x.clamp(6.0, fieldWidth - _pillWidth - 6.0),
+      y,
+    ));
   }
 
   Future<void> _writeAdditionalWords(List<String> words) async {
     // Writes the comma separated list back to Settings.SelectLists.AdditionalWords
     final settings = EBDatabase.collections["Settings"]!;
     for (final row in settings.rows) {
-      if ((row["SettingName"] ?? '').toString().toLowerCase() == "selectlists") {
+      if ((row["SettingName"] ?? '').toString().toLowerCase() ==
+          "selectlists") {
         final updated = Map<String, String?>.from(row);
         updated["AdditionalWords"] = words.join(', ');
         await settings.update(updated);
@@ -191,8 +287,15 @@ class _SpellcheckedTextEditorState extends State<SpellcheckedTextEditor> {
 
   Future<void> _addToDictionary(String word) async {
     if (word.isEmpty) return;
-    final raw = EBDatabase.evaluate("settings.SelectLists.AdditionalWords") ?? '';
-    final list = raw.isEmpty ? <String>[] : raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    final raw =
+        EBDatabase.evaluate("settings.SelectLists.AdditionalWords") ?? '';
+    final list = raw.isEmpty
+        ? <String>[]
+        : raw
+            .split(',')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
     final lower = list.map((e) => e.toLowerCase()).toSet();
     if (!lower.contains(word.toLowerCase())) {
       list.add(word);
@@ -246,53 +349,80 @@ class _SpellcheckedTextEditorState extends State<SpellcheckedTextEditor> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.topRight,
+    final alignLeft = kIsWeb || defaultTargetPlatform == TargetPlatform.iOS;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Focus(
-          onFocusChange: (hasFocus) {
-            if (!hasFocus) _recompute(_controller.text, ignoreTrailingWord: false);
-          },
-          child: CupertinoTextField(
-            controller: _controller,
-            readOnly: widget.readOnly,
-            style: const TextStyle(fontSize: 14.0, fontFamily: "Arial"),
-            minLines: widget.minLines,
-            maxLines: widget.maxLines,
-            decoration: BoxDecoration(
-              color: widget.backgroundColor,
-              border: Border.all(color: CupertinoColors.black, width: 1),
-              borderRadius: BorderRadius.circular(2),
-            ),
-            textAlign: TextAlign.start,
-            textAlignVertical: TextAlignVertical.top,
-            keyboardType: TextInputType.multiline,
-            enableInteractiveSelection: true,
-            enableSuggestions: false,
-            onChanged: (t) => _queueRecompute(t, ignoreTrailingWord: true),
-            // Important: keep builder but it returns default on web (no blocking overlay)
-            contextMenuBuilder: _contextMenu,
+        Expanded(
+          child: Stack(
+            children: [
+              Focus(
+                onFocusChange: (hasFocus) {
+                  if (!hasFocus) _recompute(_controller.text, ignoreTrailingWord: false);
+                },
+                child: CupertinoTextField(
+                  key: _fieldKey,                        
+                  controller: _controller,
+                  readOnly: widget.readOnly,
+                  style: const TextStyle(fontSize: 14.0, fontFamily: "Arial"),
+                  padding: _kPadding,                      
+                  minLines: null,
+                  maxLines: null,
+                  expands: true,                              
+                  scrollController: _scrollController,        
+                  scrollPhysics: const AlwaysScrollableScrollPhysics(),
+                  decoration: BoxDecoration(
+                    color: widget.backgroundColor,
+                    border: Border.all(color: CupertinoColors.black, width: 1),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                  textAlign: TextAlign.start,
+                  textAlignVertical: TextAlignVertical.top,
+                  keyboardType: TextInputType.multiline,
+                  enableInteractiveSelection: true,
+                  enableSuggestions: false,
+                  autocorrect: false,
+                  onChanged: (t) => _queueRecompute(t, ignoreTrailingWord: true),
+
+                  // iOS/web: rely on pill
+                  contextMenuBuilder:
+                      (kIsWeb || defaultTargetPlatform == TargetPlatform.iOS)
+                          ? null
+                          : _contextMenu,
+                ),
+              ),
+
+              // Caret-anchored pill
+              if (_showAddPill && _pillPos != null)
+                Positioned(
+                  left: _pillPos!.dx,
+                  top:  _pillPos!.dy,
+                  width: _pillWidth,
+                  height: _pillHeight,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1F6FEB),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: const [
+                        BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2)),
+                      ],
+                    ),
+                    child: CupertinoButton(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      color: Colors.transparent, // color handled by DecoratedBox
+                      onPressed: () => _addToDictionary(_selectedMisspelled!),
+                      child: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('Add to dictionary',
+                            style: TextStyle(color: Colors.white, fontSize: 12)),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
-
-        // Small “Add to dictionary” pill shown only on web (or anywhere) when a misspelled
-        // word is selected and the field is editable.
-        if (_showAddPill)
-          Padding(
-            padding: const EdgeInsets.all(6.0),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: const Color(0xFF1F6FEB), // subtle blue
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: CupertinoButton(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                minimumSize: Size.zero,
-                onPressed: () => _addToDictionary(_selectedMisspelled!),
-                child: const Text('Add to dictionary', style: TextStyle(color: Colors.white, fontSize: 12)),
-              ),
-            ),
-          ),
       ],
     );
   }
